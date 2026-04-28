@@ -1,10 +1,10 @@
 {
   "name": "creators-platform",
   "version": "1.0.0",
-  "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "server": "node server/index.js",
+    "client": "cd client && npm run dev"
   },
   "keywords": [],
   "author": "",
