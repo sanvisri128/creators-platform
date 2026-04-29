@@ -1,14 +1,21 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../../context/useAuth";
 
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, loading } = useAuth();
+const ProtectedRoute = ({ children }) => {
+  const { user, loading } = useAuth();
 
-  if (loading) return <p>Loading...</p>;
-
-  if (!isAuthenticated()) {
-    return <Navigate to="/login" />;
+  // ⏳ Wait until auth state is loaded
+  if (loading) {
+    return <h2>Loading...</h2>;
   }
 
+  // ❌ Not logged in → redirect
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // ✅ Logged in → show page
   return children;
-}
+};
+
+export default ProtectedRoute;
