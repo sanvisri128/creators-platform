@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export default function Login() {
-  const navigate = useNavigate();
+  const { login } = useAuth();
 
-  const [formData, setFormData] = useState({
+  const [form, setForm] = useState({
     email: "",
     password: ""
   });
@@ -12,30 +12,29 @@ export default function Login() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Handle input change
+  // 🔁 handle input change
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setForm({
+      ...form,
       [e.target.name]: e.target.value
     });
   };
 
-  // Validate form
-  const validateForm = () => {
-    if (!formData.email || !formData.password) {
+  // ✅ simple validation
+  const validate = () => {
+    if (!form.email || !form.password) {
       setError("All fields are required");
       return false;
     }
     return true;
   };
 
-  // Submit form
+  // 🚀 handle submit
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setError("");
 
-    if (!validateForm()) return;
+    if (!validate()) return;
 
     try {
       setLoading(true);
@@ -45,7 +44,7 @@ export default function Login() {
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(formData)
+        body: JSON.stringify(form)
       });
 
       const data = await res.json();
@@ -55,15 +54,11 @@ export default function Login() {
         return;
       }
 
-      // ✅ Store token + user
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.user));
+      // 🔥 use context instead of localStorage directly
+      login(data.user, data.token);
 
-      // ✅ Redirect
-      navigate("/dashboard");
-
-    } catch (err) {
-      setError("Server error. Try again.");
+    } catch (error) {
+      setError(error.message || "Unable to connect to server");
     } finally {
       setLoading(false);
     }
@@ -73,12 +68,14 @@ export default function Login() {
     <div style={{ padding: "20px", fontFamily: "Arial" }}>
       <h1>Login</h1>
 
+      {error && <p style={{ color: "red" }}>{error}</p>}
+
       <form onSubmit={handleSubmit}>
         <input
           type="email"
           name="email"
           placeholder="Email"
-          value={formData.email}
+          value={form.email}
           onChange={handleChange}
         />
         <br /><br />
@@ -87,7 +84,7 @@ export default function Login() {
           type="password"
           name="password"
           placeholder="Password"
-          value={formData.password}
+          value={form.password}
           onChange={handleChange}
         />
         <br /><br />
@@ -96,8 +93,6 @@ export default function Login() {
           {loading ? "Logging in..." : "Login"}
         </button>
       </form>
-
-      {error && <p style={{ color: "red" }}>{error}</p>}
     </div>
   );
 }
