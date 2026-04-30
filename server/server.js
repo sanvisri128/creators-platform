@@ -2,45 +2,37 @@ import express from "express";
 import dotenv from "dotenv";
 import cors from "cors";
 
-import { connectDB } from "./config/db.js";
-
-import healthRoutes from "./routes/health.routes.js";
-import postRoutes from "./routes/post.routes.js";
+// Routes
 import userRoutes from "./routes/userRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
 
+// Load environment variables
 dotenv.config();
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-// ✅ Connect Database
-connectDB();
-
-// ✅ CORS Configuration
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true,
-    optionsSuccessStatus: 200,
-  })
-);
-
-// ✅ Middleware
+// Middleware
+app.use(cors());
 app.use(express.json());
 
-// ✅ Routes
-app.use("/api", healthRoutes);        // /api/health
-app.use("/api", postRoutes);          // /api/posts
-app.use("/api/users", userRoutes);    // /api/users/register
-app.use("/api/auth", authRoutes);     // /api/auth/login
-
-// ✅ Root Route
+// Test route
 app.get("/", (req, res) => {
   res.send("API is running...");
 });
 
-// ✅ Server Start
+// 🔗 Connect user routes
+app.use("/api/users", userRoutes);
+
+// 🚨 Global Error Handler (optional but good practice)
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    message: "Something went wrong",
+  });
+});
+
+// Start server
+const PORT = process.env.PORT || 5000;
+
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });

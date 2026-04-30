@@ -1,15 +1,10 @@
 import { Navigate } from "react-router-dom";
-import { useAuth } from "../../context/useAuth";
 
 const PublicRoute = ({ children }) => {
-  const { user, loading } = useAuth();
+  const token = localStorage.getItem("token");
 
-  if (loading) {
-    return <h2>Loading...</h2>;
-  }
-
-  // ✅ Already logged in → go dashboard
-  if (user) {
+  // If already logged in → go to dashboard
+  if (token) {
     return <Navigate to="/dashboard" replace />;
   }
 

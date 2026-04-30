@@ -1,66 +1,35 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { AuthContext } from "./authContext";
+import { createContext, useState } from "react";
+
+const AuthContext = createContext();
 
 export const AuthProvider = ({ children }) => {
-  const navigate = useNavigate();
-
-  // ✅ State
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  // ✅ Restore auth state on refresh
-  useEffect(() => {
+  const [user, setUser] = useState(() => {
     const storedUser = localStorage.getItem("user");
-    const storedToken = localStorage.getItem("token");
+    return storedUser ? JSON.parse(storedUser) : null;
+  });
 
-    if (storedUser && storedToken) {
-      setUser(JSON.parse(storedUser));
-      setToken(storedToken);
-    }
-
-    setLoading(false);
-  }, []);
-
-  // ✅ LOGIN
-  const login = (userData, jwtToken) => {
-    setUser(userData);
-    setToken(jwtToken);
-
+  // 🔐 Login function
+  const login = (userData, token) => {
     localStorage.setItem("user", JSON.stringify(userData));
-    localStorage.setItem("token", jwtToken);
+    localStorage.setItem("token", token);
+    setUser(userData);
 
-    navigate("/dashboard");
+    // 🚀 redirect without useNavigate
+    window.location.href = "/dashboard";
   };
 
-  // ✅ LOGOUT
+  // 🔓 Logout function
   const logout = () => {
-    setUser(null);
-    setToken(null);
-
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    setUser(null);
 
-    navigate("/login");
-  };
-
-  // ✅ Check auth
-  const isAuthenticated = () => {
-    return !!token;
+    // 🚀 redirect without useNavigate
+    window.location.href = "/login";
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        token,
-        loading,
-        login,
-        logout,
-        isAuthenticated,
-      }}
-    >
+    <AuthContext.Provider value={{ user, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
