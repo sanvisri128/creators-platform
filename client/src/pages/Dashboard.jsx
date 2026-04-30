@@ -1,20 +1,44 @@
-import { useAuth } from "../context/AuthContext";
+import { useEffect, useState } from "react";
+import api from "../services/api";
 
-export default function Dashboard() {
-  const { user, logout, loading } = useAuth();
+const Dashboard = () => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  if (loading) {
-    return <p>Loading...</p>;
-  }
+  useEffect(() => {
+    const fetchUser = async () => {
+      try {
+        const res = await api.get("/users/me"); // 🔥 token auto-attached
+        setUser(res.data);
+      } catch (err) {
+        console.error(err);
+        setError("Failed to load user data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchUser();
+  }, []);
+
+  if (loading) return <h2>Loading...</h2>;
+  if (error) return <h2>{error}</h2>;
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial" }}>
+    <div style={{ padding: "20px" }}>
       <h1>Dashboard</h1>
 
-      <h3>Welcome, {user?.name}</h3>
-      <p>Email: {user?.email}</p>
-
-      <button onClick={logout}>Logout</button>
+      {user ? (
+        <div>
+          <h2>Welcome, {user.name}</h2>
+          <p>Email: {user.email}</p>
+        </div>
+      ) : (
+        <p>No user data</p>
+      )}
     </div>
   );
-}
+};
+
+export default Dashboard;
