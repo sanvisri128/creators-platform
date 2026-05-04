@@ -1,44 +1,73 @@
 import { useEffect, useState } from "react";
-import api from "../services/api";
+import axios from "../utils/axios";
+import { useNavigate } from "react-router-dom";
 
-const Dashboard = () => {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+export default function Dashboard() {
+  const [posts, setPosts] = useState([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const navigate = useNavigate();
+
+  const fetchPosts = async (p = 1) => {
+    const res = await axios.get(`/posts?page=${p}&limit=5`);
+
+    setPosts(res.data.posts);
+    setPage(res.data.currentPage);
+    setTotalPages(res.data.totalPages);
+  };
 
   useEffect(() => {
-    const fetchUser = async () => {
-      try {
-        const res = await api.get("/users/me"); // 🔥 token auto-attached
-        setUser(res.data);
-      } catch (err) {
-        console.error(err);
-        setError("Failed to load user data");
-      } finally {
-        setLoading(false);
-      }
+    const loadPosts = async () => {
+      await fetchPosts(1);
     };
 
-    fetchUser();
+    loadPosts();
   }, []);
 
-  if (loading) return <h2>Loading...</h2>;
-  if (error) return <h2>{error}</h2>;
+  const handleDelete = async (id) => {
+    if (!window.confirm("Delete this post?")) return;
+
+    await axios.delete(`/posts/${id}`);
+    setPosts(posts.filter((p) => p._id !== id));
+  };
+
+  const handleEdit = (id) => {
+    navigate(`/edit/${id}`);
+  };
 
   return (
-    <div style={{ padding: "20px" }}>
-      <h1>Dashboard</h1>
+    <div>
+      <h2>Dashboard</h2>
 
-      {user ? (
-        <div>
-          <h2>Welcome, {user.name}</h2>
-          <p>Email: {user.email}</p>
+      <button onClick={() => navigate("/create")}>
+        Create Post
+      </button>
+
+      {posts.map((post) => (
+        <div key={post._id} style={{ border: "1px solid gray", margin: 10 }}>
+          <h3>{post.title}</h3>
+          <p>{post.content}</p>
+
+          <button onClick={() => handleEdit(post._id)}>Edit</button>
+          <button onClick={() => handleDelete(post._id)}>Delete</button>
         </div>
-      ) : (
-        <p>No user data</p>
-      )}
+      ))}
+
+      <div>
+        <button disabled={page === 1} onClick={() => fetchPosts(page - 1)}>
+          Prev
+        </button>
+
+        <span> Page {page} of {totalPages} </span>
+
+        <button
+          disabled={page === totalPages}
+          onClick={() => fetchPosts(page + 1)}
+        >
+          Next
+        </button>
+      </div>
     </div>
   );
-};
-
-export default Dashboard;
+}

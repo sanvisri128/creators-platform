@@ -1,77 +1,110 @@
-import Post from "../models/post.model.js";
+import Post from "../models/Post.js";
 
 /**
- * CREATE POST
- * POST /api/posts
+ * CREATE
  */
 export const createPost = async (req, res) => {
   try {
-    const { title, content } = req.body;
-
-    if (!title || !content) {
-      return res.status(400).json({
-        message: "Title and content are required",
-      });
-    }
-
     const post = await Post.create({
-      title,
-      content,
-      author: req.user.id, // from auth middleware
+      title: req.body.title,
+      content: req.body.content,
+      author: req.user.id,
     });
 
-    res.status(201).json({
-      message: "Post created successfully",
-      post,
-    });
-  } catch (error) {
-    res.status(500).json({
-      message: "Server error",
-      error: error.message,
-    });
+    res.status(201).json(post);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };
 
 /**
- * GET POSTS WITH PAGINATION
- * GET /api/posts?page=1&limit=10
+ * READ (PAGINATION)
  */
 export const getPosts = async (req, res) => {
   try {
-    let page = parseInt(req.query.page) || 1;
-    let limit = parseInt(req.query.limit) || 10;
-
-    if (page < 1) page = 1;
-    if (limit < 1) limit = 10;
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 5;
 
     const skip = (page - 1) * limit;
 
-    // only fetch posts of logged-in user
     const posts = await Post.find({ author: req.user.id })
-      .sort({ createdAt: -1 })
       .skip(skip)
-      .limit(limit);
+      .limit(limit)
+      .sort({ createdAt: -1 });
 
-    const totalPosts = await Post.countDocuments({
-      author: req.user.id,
-    });
+    const total = await Post.countDocuments({ author: req.user.id });
 
-    const totalPages = Math.ceil(totalPosts / limit);
-
-    res.status(200).json({
+    res.json({
       posts,
-      pagination: {
-        totalPosts,
-        totalPages,
-        currentPage: page,
-        hasNextPage: page < totalPages,
-        hasPrevPage: page > 1,
-      },
+      total,
+      currentPage: page,
+      totalPages: Math.ceil(total / limit),
     });
-  } catch (error) {
-    res.status(500).json({
-      message: "Server error",
-      error: error.message,
-    });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * GET BY ID (EDIT PAGE)
+ */
+export const getPostById = async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
+
+    if (!post) return res.status(404).json({ message: "Not found" });
+
+    if (post.author.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Not allowed" });
+    }
+
+    res.json(post);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * UPDATE
+ */
+export const updatePost = async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
+
+    if (!post) return res.status(404).json({ message: "Not found" });
+
+    if (post.author.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Not allowed" });
+    }
+
+    post.title = req.body.title;
+    post.content = req.body.content;
+
+    await post.save();
+
+    res.json(post);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+};
+
+/**
+ * DELETE
+ */
+export const deletePost = async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
+
+    if (!post) return res.status(404).json({ message: "Not found" });
+
+    if (post.author.toString() !== req.user.id) {
+      return res.status(403).json({ message: "Not allowed" });
+    }
+
+    await post.deleteOne();
+
+    res.json({ message: "Deleted successfully" });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
   }
 };

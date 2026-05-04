@@ -2,20 +2,19 @@ import express from "express";
 import {
   createPost,
   getPosts,
+  getPostById,
+  updatePost,
+  deletePost,
 } from "../controllers/post.controller.js";
 
 import protect from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-/**
- * CREATE POST
- */
 router.post("/", protect, createPost);
-
-/**
- * GET POSTS (with pagination)
- */
 router.get("/", protect, getPosts);
+router.get("/:id", protect, getPostById);
+router.put("/:id", protect, updatePost);
+router.delete("/:id", protect, deletePost);
 
 export default router;
