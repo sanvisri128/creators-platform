@@ -1,25 +1,16 @@
 import express from "express";
-import {
-  registerUser,
-  getAllUsers,
-  getUserById,
-  updateUser,
-  deleteUser,
-} from "../controllers/userController.js";
+import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// Create
-router.post("/register", registerUser);
+// controller
+const getUserProfile = (req, res) => {
+  res.json({
+    user: req.user,
+  });
+};
 
-// Read
-router.get("/", getAllUsers);
-router.get("/:id", getUserById);
-
-// Update
-router.put("/:id", updateUser);
-
-// Delete
-router.delete("/:id", deleteUser);
+// 👇 THIS LINE YOU ASKED ABOUT
+router.get("/me", protect, getUserProfile);
 
 export default router;
