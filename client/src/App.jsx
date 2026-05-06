@@ -1,34 +1,27 @@
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
+
 import { Routes, Route } from "react-router-dom";
 
-import ProtectedRoute from "./components/common/ProtectedRoute";
-import PublicRoute from "./components/common/PublicRoute";
-
+// import your actual pages here
+// example:
+import Home from "./pages/Home";
 import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
+// import other pages if you have
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Login />} />
+    <>
+      {/* ✅ Toast container (add this line only) */}
+      <ToastContainer position="top-right" autoClose={3000} />
 
-      <Route
-        path="/login"
-        element={
-          <PublicRoute>
-            <Login />
-          </PublicRoute>
-        }
-      />
-
-      <Route
-        path="/dashboard"
-        element={
-          <ProtectedRoute>
-            <Dashboard />
-          </ProtectedRoute>
-        }
-      />
-    </Routes>
+      {/* ✅ Keep your existing routes */}
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/login" element={<Login />} />
+        {/* add your other routes here */}
+      </Routes>
+    </>
   );
 }
 

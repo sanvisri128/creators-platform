@@ -17,4 +17,4 @@ router.get("/:id", protect, getPostById);
 router.put("/:id", protect, updatePost);
 router.delete("/:id", protect, deletePost);
 
-export default router;
+export default router; // ✅ THIS LINE IS REQUIRED

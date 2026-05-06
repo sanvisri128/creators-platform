@@ -7,6 +7,9 @@ import mongoose from "mongoose";
 import authRoutes from "./routes/auth.routes.js";
 import postRoutes from "./routes/post.routes.js";
 
+// Error middleware
+import errorHandler from "./middleware/errorHandler.js";
+
 dotenv.config();
 
 const app = express();
@@ -23,6 +26,9 @@ app.use("/api/posts", postRoutes);
 app.get("/", (req, res) => {
   res.send("API is running...");
 });
+
+// Error handling middleware (MUST BE LAST)
+app.use(errorHandler);
 
 // MongoDB Connection
 mongoose

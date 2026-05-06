@@ -1,4 +1,5 @@
 import axios from "axios";
+import { toast } from "react-toastify"; // ✅ ADD THIS
 
 // Create axios instance
 const api = axios.create({
@@ -20,21 +21,24 @@ api.interceptors.request.use(
 
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
-// 🚨 RESPONSE INTERCEPTOR (handle 401)
+// 🚨 RESPONSE INTERCEPTOR (handle errors globally)
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    // ✅ Extract backend message safely
+    const message =
+      error.response?.data?.message || "Something went wrong";
+
+    // ✅ Show toast error
+    toast.error(message);
+
+    // 🔐 Handle unauthorized
     if (error.response && error.response.status === 401) {
-      // Remove token
       localStorage.removeItem("token");
       localStorage.removeItem("user");
-
-      // Redirect to login
       window.location.href = "/login";
     }
 
