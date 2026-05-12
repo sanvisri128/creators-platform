@@ -1,34 +1,53 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import socket from "../../services/socket";
 
 export default function ConnectionTest() {
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
+  useEffect(() => {
+    // Connect socket
+    socket.connect();
 
-  const testConnection = async () => {
-    setLoading(true);
-    setMessage("");
+    // Connected
+    socket.on("connect", () => {
+      console.log("🔌 Socket connected:", socket.id);
+    });
 
-    try {
-      const res = await fetch("/api/health");
-      const data = await res.json();
+    // Disconnected
+    socket.on("disconnect", (reason) => {
+      console.log("❌ Socket disconnected:", reason);
+    });
 
-      setMessage(`✅ Success: ${data.message}`);
-    } catch (error) {
-      setMessage(`❌ Failed to connect to server: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
+    // Errors
+    socket.on("connect_error", (error) => {
+      console.error("Socket connection error:", error.message);
+    });
+
+    // Cleanup
+    return () => {
+      socket.off("connect");
+      socket.off("disconnect");
+      socket.off("connect_error");
+
+      socket.disconnect();
+    };
+  }, []);
 
   return (
-    <div style={{ padding: "20px", border: "1px solid #ccc", marginTop: "20px" }}>
+    <div
+      style={{
+        border: "1px solid gray",
+        padding: "20px",
+        marginBottom: "20px",
+      }}
+    >
       <h2>Backend Connection Test</h2>
 
-      <button onClick={testConnection} disabled={loading}>
-        {loading ? "Testing..." : "Test Connection"}
+      <button
+        onClick={() => {
+          console.log("Socket ID:", socket.id);
+        }}
+      >
+        Test Connection
       </button>
-
-      {message && <p style={{ marginTop: "10px" }}>{message}</p>}
     </div>
   );
 }
