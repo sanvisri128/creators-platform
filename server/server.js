@@ -1,46 +1,102 @@
 import express from "express";
-import dotenv from "dotenv";
+import "./config/env.js";
 import cors from "cors";
+import mongoose from "mongoose";
 
-import { connectDB } from "./config/db.js";
+import http from "http";
+import { Server } from "socket.io";
 
-import healthRoutes from "./routes/health.routes.js";
+import uploadRoutes from "./routes/upload.js";
 import postRoutes from "./routes/post.routes.js";
-import userRoutes from "./routes/userRoutes.js";
-import authRoutes from "./routes/authRoutes.js";
-
-dotenv.config();
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
-const PORT = process.env.PORT || 5000;
 
-// ✅ Connect Database
-connectDB();
+// =========================================
+// MIDDLEWARE
+// =========================================
 
-// ✅ CORS Configuration
+app.use(express.json());
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: "http://localhost:5173",
     credentials: true,
-    optionsSuccessStatus: 200,
   })
 );
 
-// ✅ Middleware
-app.use(express.json());
+// =========================================
+// DATABASE CONNECTION
+// =========================================
 
-// ✅ Routes
-app.use("/api", healthRoutes);        // /api/health
-app.use("/api", postRoutes);          // /api/posts
-app.use("/api/users", userRoutes);    // /api/users/register
-app.use("/api/auth", authRoutes);     // /api/auth/login
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("✅ MongoDB Connected");
+  })
+  .catch((error) => {
+    console.log("❌ MongoDB Error:", error);
+  });
 
-// ✅ Root Route
-app.get("/", (req, res) => {
-  res.send("API is running...");
+// =========================================
+// CREATE HTTP SERVER
+// =========================================
+
+const server = http.createServer(app);
+
+// =========================================
+// SOCKET.IO SETUP
+// =========================================
+
+const io = new Server(server, {
+  cors: {
+    origin: "http://localhost:5173",
+    credentials: true,
+  },
 });
 
-// ✅ Server Start
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+// =========================================
+// TEMP SOCKET AUTH (FOR TESTING)
+// =========================================
+
+io.use((socket, next) => {
+  next();
+});
+
+// =========================================
+// SOCKET CONNECTION
+// =========================================
+
+io.on("connection", (socket) => {
+  console.log(`✅ User connected: ${socket.id}`);
+
+  socket.on("disconnect", () => {
+    console.log(`❌ User disconnected: ${socket.id}`);
+  });
+});
+
+// =========================================
+// ROUTES
+// =========================================
+
+app.use("/api/upload", uploadRoutes);
+app.use("/api/posts", postRoutes(io));
+app.use("/api/auth", authRoutes);
+
+// =========================================
+// DEFAULT ROUTE
+// =========================================
+
+app.get("/", (req, res) => {
+  res.send("API Running...");
+});
+
+// =========================================
+// START SERVER
+// =========================================
+
+const PORT = process.env.PORT || 5000;
+
+server.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
 });
