@@ -1,53 +1,31 @@
 import { useEffect } from "react";
-import socket from "../../services/socket";
+import { io } from "socket.io-client";
 
 export default function ConnectionTest() {
+
   useEffect(() => {
-    // Connect socket
-    socket.connect();
 
-    // Connected
+    const token = localStorage.getItem("token");
+
+    const socket = io("http://localhost:5000", {
+      auth: {
+        token,
+      },
+    });
+
     socket.on("connect", () => {
-      console.log("🔌 Socket connected:", socket.id);
+      console.log("✅ Connected:", socket.id);
     });
 
-    // Disconnected
-    socket.on("disconnect", (reason) => {
-      console.log("❌ Socket disconnected:", reason);
+    socket.on("connect_error", (err) => {
+      console.log("❌ Socket Error:", err.message);
     });
 
-    // Errors
-    socket.on("connect_error", (error) => {
-      console.error("Socket connection error:", error.message);
-    });
-
-    // Cleanup
     return () => {
-      socket.off("connect");
-      socket.off("disconnect");
-      socket.off("connect_error");
-
       socket.disconnect();
     };
+
   }, []);
 
-  return (
-    <div
-      style={{
-        border: "1px solid gray",
-        padding: "20px",
-        marginBottom: "20px",
-      }}
-    >
-      <h2>Backend Connection Test</h2>
-
-      <button
-        onClick={() => {
-          console.log("Socket ID:", socket.id);
-        }}
-      >
-        Test Connection
-      </button>
-    </div>
-  );
+  return <div>Socket Connected</div>;
 }

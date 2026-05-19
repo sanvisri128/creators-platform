@@ -1,74 +1,26 @@
 import express from "express";
-
 import Post from "../models/post.model.js";
-import authMiddleware from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-
-// =========================================
-// ROUTES FUNCTION
-// =========================================
-
-const postRoutes = (io) => {
+export default function postRoutes(io) {
 
   // =========================================
-  // CREATE POST
+  // GET POSTS
   // =========================================
 
-  router.post("/", authMiddleware, async (req, res) => {
+  router.get("/", async (req, res) => {
 
     try {
 
-      const { title, content } = req.body;
+      const posts = await Post.find().sort({ createdAt: -1 });
 
-      // =========================================
-      // CREATE NEW POST
-      // =========================================
-
-      const newPost = new Post({
-        title,
-        content,
-        createdBy: req.user.id,
-      });
-
-
-      // =========================================
-      // SAVE POST
-      // =========================================
-
-      const savedPost = await newPost.save();
-
-
-      // =========================================
-      // EMIT REAL-TIME EVENT
-      // =========================================
-
-      io.emit("newPost", {
-
-        message: `New post created by ${req.user.name}`,
-
-        post: {
-          _id: savedPost._id,
-          title: savedPost.title,
-          createdBy: req.user.name,
-        },
-
-      });
-
-
-      // =========================================
-      // SEND RESPONSE
-      // =========================================
-
-      res.status(201).json({
+      res.json({
         success: true,
-        data: savedPost,
+        posts,
       });
 
     } catch (error) {
-
-      console.error("Create Post Error:", error);
 
       res.status(500).json({
         success: false,
@@ -79,12 +31,38 @@ const postRoutes = (io) => {
 
   });
 
+  // =========================================
+  // CREATE POST
+  // =========================================
 
-  // =========================================
-  // RETURN ROUTER
-  // =========================================
+  router.post("/", async (req, res) => {
+
+    try {
+
+      const post = await Post.create(req.body);
+
+      // =========================================
+      // SOCKET EMIT
+      // =========================================
+
+      io.emit("new-post", post);
+
+      res.status(201).json({
+        success: true,
+        post,
+      });
+
+    } catch (error) {
+
+      res.status(500).json({
+        success: false,
+        message: error.message,
+      });
+
+    }
+
+  });
 
   return router;
-};
 
-export default postRoutes;
+}

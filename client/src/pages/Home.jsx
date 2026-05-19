@@ -1,39 +1,78 @@
 import { useState, useEffect } from "react";
 import ConnectionTest from "../components/common/ConnectionTest";
+import socket from "../socket";
 
 export default function Home() {
+
   const [posts, setPosts] = useState([]);
+
   const [form, setForm] = useState({
     title: "",
     content: "",
     author: "",
   });
 
-  // Fetch posts
+  // =========================================
+  // FETCH POSTS + SOCKET LISTENER
+  // =========================================
+
   useEffect(() => {
+
     const fetchPosts = async () => {
+
       try {
+
         const res = await fetch("/api/posts");
+
         const data = await res.json();
 
-        console.log("API Response:", data);
+        console.log("Fetched Posts:", data);
 
-        // Ensure posts is always an array
         setPosts(data.posts || []);
+
       } catch (error) {
+
         console.error("Failed to fetch posts:", error);
+
       }
+
     };
 
     fetchPosts();
+
+    // =========================================
+    // SOCKET LISTENER
+    // =========================================
+
+    socket.on("new-post", (newPost) => {
+
+      console.log("📢 New Post:", newPost);
+
+      setPosts((prev) => [newPost, ...prev]);
+
+    });
+
+    // =========================================
+    // CLEANUP
+    // =========================================
+
+    return () => {
+      socket.off("new-post");
+    };
+
   }, []);
 
-  // Submit post
+  // =========================================
+  // CREATE POST
+  // =========================================
+
   const handleSubmit = async (e) => {
+
     e.preventDefault();
 
     try {
-      await fetch("/api/posts", {
+
+      const res = await fetch("/api/posts", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -41,24 +80,49 @@ export default function Home() {
         body: JSON.stringify(form),
       });
 
+      const data = await res.json();
+
+      console.log("Created Post:", data);
+
+      // DO NOT setPosts here
+      // Socket.IO handles realtime updates
+
+      // Clear form
       setForm({
         title: "",
         content: "",
         author: "",
       });
+
     } catch (error) {
+
       console.error("Failed to submit post:", error);
+
     }
+
   };
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial" }}>
+
+    <div
+      style={{
+        padding: "20px",
+        fontFamily: "Arial",
+      }}
+    >
+
       <h1>Creator Platform</h1>
 
       <ConnectionTest />
 
+      {/* =========================================
+          CREATE POST FORM
+      ========================================= */}
+
       <form onSubmit={handleSubmit}>
+
         <input
+          type="text"
           placeholder="Title"
           value={form.title}
           onChange={(e) =>
@@ -69,7 +133,7 @@ export default function Home() {
           }
         />
 
-        <br />
+        <br /><br />
 
         <textarea
           placeholder="Content"
@@ -82,9 +146,10 @@ export default function Home() {
           }
         />
 
-        <br />
+        <br /><br />
 
         <input
+          type="text"
           placeholder="Author"
           value={form.author}
           onChange={(e) =>
@@ -95,24 +160,46 @@ export default function Home() {
           }
         />
 
-        <br />
+        <br /><br />
 
         <button type="submit">
           Create Post
         </button>
+
       </form>
 
       <hr />
 
-      {/* Safe rendering */}
-      {Array.isArray(posts) &&
-        posts.map((post) => (
-          <div key={post._id}>
-            <h3>{post.title}</h3>
-            <p>{post.content}</p>
-            <small>{post.author}</small>
-          </div>
-        ))}
+      {/* =========================================
+          POSTS LIST
+      ========================================= */}
+
+      {posts.map((post) => (
+
+        <div
+          key={post._id}
+          style={{
+            border: "1px solid gray",
+            padding: "10px",
+            marginBottom: "10px",
+            borderRadius: "8px",
+          }}
+        >
+
+          <h3>{post.title}</h3>
+
+          <p>{post.content}</p>
+
+          <small>
+            By: {post.author}
+          </small>
+
+        </div>
+
+      ))}
+
     </div>
+
   );
+
 }

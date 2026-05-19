@@ -1,21 +1,16 @@
 import express from "express";
 import "./config/env.js";
-console.log("CLOUDINARY KEY:", process.env.CLOUDINARY_API_KEY);
 import cors from "cors";
 import mongoose from "mongoose";
 
 import http from "http";
 import { Server } from "socket.io";
-import jwt from "jsonwebtoken";
 
 import uploadRoutes from "./routes/upload.js";
 import postRoutes from "./routes/post.routes.js";
 import authRoutes from "./routes/auth.routes.js";
 
-
-
 const app = express();
-
 
 // =========================================
 // MIDDLEWARE
@@ -30,7 +25,6 @@ app.use(
   })
 );
 
-
 // =========================================
 // DATABASE CONNECTION
 // =========================================
@@ -44,13 +38,11 @@ mongoose
     console.log("❌ MongoDB Error:", error);
   });
 
-
 // =========================================
 // CREATE HTTP SERVER
 // =========================================
 
 const server = http.createServer(app);
-
 
 // =========================================
 // SOCKET.IO SETUP
@@ -63,73 +55,33 @@ const io = new Server(server, {
   },
 });
 
-
 // =========================================
-// SOCKET AUTH MIDDLEWARE
+// TEMP SOCKET AUTH (FOR TESTING)
 // =========================================
 
 io.use((socket, next) => {
-
-  try {
-
-    const token = socket.handshake.auth.token;
-
-    if (!token) {
-      return next(
-        new Error("Authentication error: No token provided")
-      );
-    }
-
-    // =========================================
-    // VERIFY JWT
-    // =========================================
-
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET
-    );
-
-    // =========================================
-    // STORE USER DATA
-    // =========================================
-
-    socket.data.user = decoded;
-
-    next();
-
-  } catch (error) {
-
-    next(new Error("Authentication error"));
-
-  }
-
+  next();
 });
-
 
 // =========================================
 // SOCKET CONNECTION
 // =========================================
 
 io.on("connection", (socket) => {
-
-  console.log(
-    `✅ User connected: ${socket.id} | User: ${socket.data.user.email}`
-  );
+  console.log(`✅ User connected: ${socket.id}`);
 
   socket.on("disconnect", () => {
     console.log(`❌ User disconnected: ${socket.id}`);
   });
-
 });
-
 
 // =========================================
 // ROUTES
 // =========================================
+
 app.use("/api/upload", uploadRoutes);
 app.use("/api/posts", postRoutes(io));
 app.use("/api/auth", authRoutes);
-
 
 // =========================================
 // DEFAULT ROUTE
@@ -138,7 +90,6 @@ app.use("/api/auth", authRoutes);
 app.get("/", (req, res) => {
   res.send("API Running...");
 });
-
 
 // =========================================
 // START SERVER
