@@ -1,20 +1,84 @@
-import { useAuth } from "../context/AuthContext";
+import { useEffect } from "react";
+import toast from "react-hot-toast";
 
-export default function Dashboard() {
-  const { user, logout, loading } = useAuth();
+import socket from "../services/socket";
 
-  if (loading) {
-    return <p>Loading...</p>;
-  }
+function Dashboard() {
+
+  useEffect(() => {
+
+    // =========================================
+    // CONNECT SOCKET
+    // =========================================
+
+    socket.connect();
+
+
+    // =========================================
+    // SOCKET CONNECTED
+    // =========================================
+
+    socket.on("connect", () => {
+      console.log("✅ Socket connected");
+    });
+
+
+    // =========================================
+    // SOCKET DISCONNECTED
+    // =========================================
+
+    socket.on("disconnect", () => {
+      console.log("❌ Socket disconnected");
+    });
+
+
+    // =========================================
+    // SOCKET AUTH ERROR
+    // =========================================
+
+    socket.on("connect_error", (error) => {
+      console.error("Socket auth error:", error.message);
+    });
+
+
+    // =========================================
+    // NEW POST EVENT
+    // =========================================
+
+    socket.on("newPost", (data) => {
+
+      console.log("📢 New Post Event:", data);
+
+      toast.success(data.message);
+
+    });
+
+
+    // =========================================
+    // CLEANUP
+    // =========================================
+
+    return () => {
+
+      socket.off("connect");
+      socket.off("disconnect");
+      socket.off("connect_error");
+      socket.off("newPost");
+
+      socket.disconnect();
+
+    };
+
+  }, []);
+
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial" }}>
+    <div style={{ padding: "20px" }}>
       <h1>Dashboard</h1>
 
-      <h3>Welcome, {user?.name}</h3>
-      <p>Email: {user?.email}</p>
-
-      <button onClick={logout}>Logout</button>
+      <p>Real-time notifications are active 🚀</p>
     </div>
   );
 }
+
+export default Dashboard;
