@@ -1,20 +1,71 @@
-import { useAuth } from "../context/AuthContext";
+import { useEffect, useState } from "react";
+import api from "../services/api";
 
-export default function Dashboard() {
-  const { user, logout, loading } = useAuth();
+const Dashboard = () => {
+  const [posts, setPosts] = useState([]);
 
-  if (loading) {
-    return <p>Loading...</p>;
-  }
+  // Fetch posts
+  const fetchPosts = async () => {
+    try {
+      const response = await api.get("/api/posts");
+
+      setPosts(response.data);
+    } catch (error) {
+      console.error("Failed to fetch posts:", error);
+    }
+  };
+
+  useEffect(() => {
+    fetchPosts();
+  }, []);
 
   return (
-    <div style={{ padding: "20px", fontFamily: "Arial" }}>
+    <div style={{ padding: "20px" }}>
       <h1>Dashboard</h1>
 
-      <h3>Welcome, {user?.name}</h3>
-      <p>Email: {user?.email}</p>
+      {posts.length === 0 ? (
+        <p>No posts available</p>
+      ) : (
+        posts.map((post) => (
+          <div
+            key={post._id}
+            style={{
+              border: "1px solid #ccc",
+              padding: "16px",
+              marginBottom: "20px",
+              borderRadius: "10px"
+            }}
+          >
+            {/* Cover Image */}
+            {post.coverImage && (
+              <img
+                src={post.coverImage}
+                alt={`Cover image for ${post.title}`}
+                style={{
+                  width: "100%",
+                  maxHeight: "250px",
+                  objectFit: "cover",
+                  borderRadius: "10px",
+                  marginBottom: "10px"
+                }}
+              />
+            )}
 
-      <button onClick={logout}>Logout</button>
+            {/* Title */}
+            <h2>{post.title}</h2>
+
+            {/* Content */}
+            <p>{post.content}</p>
+
+            {/* Author */}
+            <small>
+              By: {post.author?.name || "Unknown User"}
+            </small>
+          </div>
+        ))
+      )}
     </div>
   );
-}
+};
+
+export default Dashboard;
