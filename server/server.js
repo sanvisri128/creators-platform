@@ -1,73 +1,151 @@
 import express from "express";
-import dotenv from "dotenv";
+import "./config/env.js";
+console.log("CLOUDINARY KEY:", process.env.CLOUDINARY_API_KEY);
 import cors from "cors";
 import mongoose from "mongoose";
-import { createServer } from "http";
+
+import http from "http";
 import { Server } from "socket.io";
+import jwt from "jsonwebtoken";
 
-// Routes
-import authRoutes from "./routes/auth.routes.js";
+import uploadRoutes from "./routes/upload.js";
 import postRoutes from "./routes/post.routes.js";
+import authRoutes from "./routes/auth.routes.js";
 
-// Error middleware
-import errorHandler from "./middleware/errorHandler.js";
 
-dotenv.config();
 
 const app = express();
 
-// Create HTTP server
-const httpServer = createServer(app);
 
-// Initialize Socket.io
-const io = new Server(httpServer, {
+// =========================================
+// MIDDLEWARE
+// =========================================
+
+app.use(express.json());
+
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
+
+
+// =========================================
+// DATABASE CONNECTION
+// =========================================
+
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("✅ MongoDB Connected");
+  })
+  .catch((error) => {
+    console.log("❌ MongoDB Error:", error);
+  });
+
+
+// =========================================
+// CREATE HTTP SERVER
+// =========================================
+
+const server = http.createServer(app);
+
+
+// =========================================
+// SOCKET.IO SETUP
+// =========================================
+
+const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    methods: ["GET", "POST"],
+    origin: "http://localhost:5173",
     credentials: true,
   },
 });
 
-// Socket.io connection handling
+
+// =========================================
+// SOCKET AUTH MIDDLEWARE
+// =========================================
+
+io.use((socket, next) => {
+
+  try {
+
+    const token = socket.handshake.auth.token;
+
+    if (!token) {
+      return next(
+        new Error("Authentication error: No token provided")
+      );
+    }
+
+    // =========================================
+    // VERIFY JWT
+    // =========================================
+
+    const decoded = jwt.verify(
+      token,
+      process.env.JWT_SECRET
+    );
+
+    // =========================================
+    // STORE USER DATA
+    // =========================================
+
+    socket.data.user = decoded;
+
+    next();
+
+  } catch (error) {
+
+    next(new Error("Authentication error"));
+
+  }
+
+});
+
+
+// =========================================
+// SOCKET CONNECTION
+// =========================================
+
 io.on("connection", (socket) => {
-  console.log(`✅ User connected: ${socket.id}`);
 
-  // Handle disconnect
-  socket.on("disconnect", (reason) => {
-    console.log(`❌ User disconnected: ${socket.id} (${reason})`);
+  console.log(
+    `✅ User connected: ${socket.id} | User: ${socket.data.user.email}`
+  );
+
+  socket.on("disconnect", () => {
+    console.log(`❌ User disconnected: ${socket.id}`);
   });
+
 });
 
-// Middleware
-app.use(cors());
-app.use(express.json());
 
-// Routes
+// =========================================
+// ROUTES
+// =========================================
+app.use("/api/upload", uploadRoutes);
+app.use("/api/posts", postRoutes(io));
 app.use("/api/auth", authRoutes);
-app.use("/api/posts", postRoutes);
 
-// Test route
+
+// =========================================
+// DEFAULT ROUTE
+// =========================================
+
 app.get("/", (req, res) => {
-  res.send("API is running...");
+  res.send("API Running...");
 });
 
-// Error handling middleware (MUST BE LAST)
-app.use(errorHandler);
 
-// MongoDB Connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => {
-    console.log("✅ MongoDB connected successfully");
+// =========================================
+// START SERVER
+// =========================================
 
-    const PORT = process.env.PORT || 5000;
+const PORT = process.env.PORT || 5000;
 
-    // Use httpServer.listen instead of app.listen
-    httpServer.listen(PORT, () => {
-      console.log(`🚀 Server running on http://localhost:${PORT}`);
-      console.log("🔌 Socket.io ready for connections");
-    });
-  })
-  .catch((err) => {
-    console.log("❌ DB connection error:", err.message);
-  });
+server.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});

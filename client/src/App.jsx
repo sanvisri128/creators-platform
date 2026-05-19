@@ -1,26 +1,40 @@
-import { ToastContainer } from "react-toastify";
-import "react-toastify/dist/ReactToastify.css";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 
-import { Routes, Route } from "react-router-dom";
-
-// import your actual pages here
-// example:
 import Home from "./pages/Home";
 import Login from "./pages/Login";
-// import other pages if you have
+import Register from "./pages/Register";
+import Dashboard from "./pages/Dashboard";
+import CreatePost from "./pages/CreatePost";
+import EditPost from "./pages/EditPost";
+import UploadImage from "./components/UploadImage";
 
 function App() {
   return (
     <>
-      {/* ✅ Toast container (add this line only) */}
-      <ToastContainer position="top-right" autoClose={3000} />
+      {/* ================= TOASTER ================= */}
 
-      {/* ✅ Keep your existing routes */}
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        {/* add your other routes here */}
-      </Routes>
+      <Toaster position="top-right" />
+
+      {/* ================= ROUTES ================= */}
+
+      <BrowserRouter>
+        <Routes>
+
+          <Route path="/" element={<Home />} />
+
+          <Route path="/login" element={<Login />} />
+
+          <Route path="/register" element={<Register />} />
+
+          <Route path="/dashboard" element={<Dashboard />} />
+
+          <Route path="/create-post" element={<CreatePost />} />
+
+          <Route path="/edit-post/:id" element={<EditPost />} />
+
+        </Routes>
+      </BrowserRouter>
     </>
   );
 }
