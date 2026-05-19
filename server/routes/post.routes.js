@@ -1,68 +1,65 @@
 import express from "express";
 import Post from "../models/post.model.js";
+import authMiddleware from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-export default function postRoutes(io) {
 
-  // =========================================
-  // GET POSTS
-  // =========================================
+// CREATE POST
+router.post("/", authMiddleware, async (req, res) => {
+  try {
+    const { title, content, coverImage } = req.body;
 
-  router.get("/", async (req, res) => {
-
-    try {
-
-      const posts = await Post.find().sort({ createdAt: -1 });
-
-      res.json({
-        success: true,
-        posts,
+    // Validation
+    if (!title || !content) {
+      return res.status(400).json({
+        message: "Title and content are required"
       });
-
-    } catch (error) {
-
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
-
     }
 
-  });
+    // Create new post
+    const newPost = new Post({
+      title,
+      content,
+      coverImage: coverImage || null,
+      author: req.user._id
+    });
 
-  // =========================================
-  // CREATE POST
-  // =========================================
+    // Save to MongoDB
+    await newPost.save();
 
-  router.post("/", async (req, res) => {
+    res.status(201).json({
+      success: true,
+      message: "Post created successfully",
+      post: newPost
+    });
 
-    try {
+  } catch (error) {
+    console.error("Create Post Error:", error);
 
-      const post = await Post.create(req.body);
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+});
 
-      // =========================================
-      // SOCKET EMIT
-      // =========================================
 
-      io.emit("new-post", post);
+// GET ALL POSTS
+router.get("/", authMiddleware, async (req, res) => {
+  try {
+    const posts = await Post.find()
+      .populate("author", "name email")
+      .sort({ createdAt: -1 });
 
-      res.status(201).json({
-        success: true,
-        post,
-      });
+    res.status(200).json(posts);
 
-    } catch (error) {
+  } catch (error) {
+    console.error("Fetch Posts Error:", error);
 
-      res.status(500).json({
-        success: false,
-        message: error.message,
-      });
+    res.status(500).json({
+      message: "Server error"
+    });
+  }
+});
 
-    }
-
-  });
-
-  return router;
-
-}
+export default router;
