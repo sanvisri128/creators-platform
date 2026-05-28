@@ -1,34 +1,31 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { io } from "socket.io-client";
 
 export default function ConnectionTest() {
-  const [message, setMessage] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const testConnection = async () => {
-    setLoading(true);
-    setMessage("");
+  useEffect(() => {
 
-    try {
-      const res = await fetch("/api/health");
-      const data = await res.json();
+    const token = localStorage.getItem("token");
 
-      setMessage(`✅ Success: ${data.message}`);
-    } catch (error) {
-      setMessage(`❌ Failed to connect to server: ${error.message}`);
-    } finally {
-      setLoading(false);
-    }
-  };
+    const socket = io("http://localhost:5000", {
+      auth: {
+        token,
+      },
+    });
 
-  return (
-    <div style={{ padding: "20px", border: "1px solid #ccc", marginTop: "20px" }}>
-      <h2>Backend Connection Test</h2>
+    socket.on("connect", () => {
+      console.log("✅ Connected:", socket.id);
+    });
 
-      <button onClick={testConnection} disabled={loading}>
-        {loading ? "Testing..." : "Test Connection"}
-      </button>
+    socket.on("connect_error", (err) => {
+      console.log("❌ Socket Error:", err.message);
+    });
 
-      {message && <p style={{ marginTop: "10px" }}>{message}</p>}
-    </div>
-  );
+    return () => {
+      socket.disconnect();
+    };
+
+  }, []);
+
+  return <div>Socket Connected</div>;
 }
