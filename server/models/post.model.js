@@ -6,16 +6,26 @@ const postSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+
     content: {
       type: String,
       required: true
     },
-    author: {
+
+    coverImage: {
       type: String,
-      default: "Anonymous"
+      default: null
+    },
+
+    author: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true
     }
   },
-  { timestamps: true }
+  {
+    timestamps: true
+  }
 );
 
 const Post = mongoose.model("Post", postSchema);
